@@ -1,6 +1,7 @@
 """The page: it builds for every profile, the strip check holds, every word it asks for exists, and the node
 click-through passes every tab and finding with no script errors."""
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -113,6 +114,55 @@ class TestPage(unittest.TestCase):
         failed = [c for c in report["checks"] if not c["ok"]]
         self.assertEqual(failed, [], json.dumps(failed, indent=1)[:2000])
         self.assertGreater(len(report["checks"]), 20)
+
+    # 12/8, the review of the live page.
+    def test_a_redline_tells_a_screen_reader_what_it_removes_and_adds(self):
+        self.assertNotIn("<span class=\"df-del\">", self.html)
+        self.assertNotIn("<span class=\"df-add\">", self.html)
+        w = words_mod.load(self.profile)
+        self.assertIn(f"<del class=\"df-del\"><span class=\"sr\">{page.esc(w['drafts.diff.del'])} </span>", self.html)
+        self.assertIn(f"<ins class=\"df-add\"><span class=\"sr\">{page.esc(w['drafts.diff.add'])} </span>", self.html)
+        self.assertIn(".sr {", SITE.joinpath("app.css").read_text())
+
+    def test_every_recorded_answer_carries_codes_check(self):
+        import re
+        tab = self.html[self.html.index("id=\"t-assistant\""):]
+        tab = tab[:tab.index("</section>")]
+        answers = tab.count("<div class=\"ans\">")
+        self.assertGreater(answers, 0)
+        self.assertEqual(len(re.findall(r"<p class=\"ans-check (?:ok|note|miss)\">", tab)), answers)
+
+    def test_a_before_answer_that_never_saw_the_disagreement_says_so(self):
+        vm = bundle.view_model(2026, ["claude-sonnet"])[0]
+        q = next(q for q in vm["drafts"]["assistant"]["questions"] if q["text"] == "Which disputes need card services review?")
+        check = q["before"]["check"]
+        self.assertEqual(check["verdict"], "unseen_conflict")
+        self.assertEqual(check["value"], "$1,000")
+        self.assertTrue(check["title"])
+        self.assertEqual(q["after"]["check"]["verdict"], "ok")
+
+    def test_the_change_claims_no_count_the_page_cant_back(self):
+        w = words_mod.load(self.profile)
+        self.assertNotIn("{reused}", w["change.result"])
+        self.assertNotIn("reused the other", self.html)
+
+    # 12/8, axe in Chrome on the staged page.
+    def test_each_tab_belongs_to_the_tablist(self):
+        tabs = re.findall(r'<li[^>]*><button type="button" role="tab"', self.html)
+        self.assertGreater(len(tabs), 3)
+        self.assertEqual(tabs, ['<li role="presentation"><button type="button" role="tab"'] * len(tabs))
+
+    def test_the_architecture_holds_its_buttons_as_a_group(self):
+        svg = re.search(r'<svg class="arch"[^>]*>', self.html).group(0)
+        self.assertIn('role="group"', svg)
+        self.assertNotIn('role="img"', svg)
+
+    def test_the_kits_list_scrolls_by_keyboard(self):
+        kit = self.html[self.html.index('id="how-kit"'):]
+        wrap = re.search(r'<div class="list-wrap"[^>]*>', kit).group(0)
+        self.assertIn('tabindex="0"', wrap)
+        self.assertIn('role="region"', wrap)
+        self.assertIn('aria-label=', wrap)
 
 
 class TestRisk(unittest.TestCase):

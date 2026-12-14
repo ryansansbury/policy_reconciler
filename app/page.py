@@ -139,8 +139,9 @@ class Page:
 
     def header(self, nav):
         w = self.w
-        tabs = "".join(f"<li><button type=\"button\" role=\"tab\" id=\"tab-{k}\" data-tab=\"{k}\" aria-controls=\"t-{k}\">"
-                       f"{esc(w['tab.' + k])}</button></li>" for k in nav)
+        # 12/8: each item is presentation only, so axe and a screen reader find the tabs directly in the tablist.
+        tabs = "".join(f"<li role=\"presentation\"><button type=\"button\" role=\"tab\" id=\"tab-{k}\" "
+                       f"data-tab=\"{k}\" aria-controls=\"t-{k}\">{esc(w['tab.' + k])}</button></li>" for k in nav)
         bank = w.fill("header.bank", bank=self.vm["library"]["bank"])
         return (f"<a class=\"skip\" href=\"#main\">{esc(w['page.skip'])}</a>"
                 f"<header class=\"top\"><div class=\"bar\"><div class=\"brand\"><span class=\"mark\" aria-hidden=\"true\">"
@@ -192,7 +193,7 @@ class Page:
             return ""
         text = w.fill("change.text", rule=c["rule"].lower(), title=c["title"], old=c["old"], new=c["new"])
         result = w.fill("change.result", sections=len(c["changed_sections"]), total=c["sections_total"],
-                        clauses=c["clauses_reread"], rules=len(c["rules_recompared"]), reused=c["findings_reused"],
+                        clauses=c["clauses_reread"], rules=len(c["rules_recompared"]),
                         ms=round(c["seconds"] * 1000, 1), full=round(c["full_seconds"] * 1000))
         created = w.fill("change.created", n=len(c["created"]), old=c["old"])
         titles = "".join(f"<li>{esc(t)}</li>" for t in c["created_titles"])
@@ -366,7 +367,7 @@ class Page:
             approval += (f"<button type=\"button\" class=\"btn\" data-approve=\"{g['group']}\">"
                          f"{icon('person')}<span>{esc(w['drafts.approve_demo'])}</span></button>")
         if d:
-            diff = "".join(f"<span class=\"df-{op}\">{esc(t)}</span> " for op, t in g["diff"])
+            diff = "".join(self.diff_part(op, t) for op, t in g["diff"])
             inj = g["injected"]
             problems = "".join(f"<li>{icon('alert')}<span>{esc(x)}</span></li>" for x in inj["problems"])
             grades = ""
@@ -427,7 +428,28 @@ class Page:
         return (f"<div class=\"panel\"><h3>{esc(w['drafts.waiting_title'])}</h3><p class=\"muted\">"
                 f"{esc(w['drafts.waiting_text'])}</p><ul class=\"plain cols\">{rules}</ul></div>")
 
+    def diff_part(self, op, text):
+        """One run of words in a redline. A screen reader hears what the strike and the highlight show."""
+        if op == "same":
+            return f"<span class=\"df-same\">{esc(text)}</span> "
+        tag = "del" if op == "del" else "ins"
+        return (f"<{tag} class=\"df-{op}\"><span class=\"sr\">{esc(self.w['drafts.diff.' + op])} </span>"
+                f"{esc(text)}</{tag}> ")
+
     # ------------------------------------------------------------------ Assistant
+    CHECK_LOOK = {"ok": ("ok", "check"), "ok_flagged": ("ok", "check"), "unseen_conflict": ("note", "info"),
+                  "not_retrieved": ("miss", "alert"), "wrong_value": ("miss", "alert"),
+                  "not_cited": ("miss", "alert"), "not_flagged": ("miss", "alert")}
+
+    def answer_check(self, c):
+        """Code's check of one answer, from the same scorer as the How it works numbers."""
+        if not c:
+            return ""
+        look, ico = self.CHECK_LOOK[c["verdict"]]
+        key = c["verdict"] + ("_title" if c["verdict"] == "unseen_conflict" and not c.get("value") else "")
+        text = self.w.fill("assist.check." + key, title=c.get("title", ""), value=c.get("value", ""))
+        return f"<p class=\"ans-check {look}\">{icon(ico)}<span>{esc(text)}</span></p>"
+
     def answer(self, a, when):
         w = self.w
         if not a:
@@ -435,7 +457,8 @@ class Page:
         flag = self.pill("c-conflict", "alert", w["assist.disagree"]) if a["sources_disagree"] else ""
         cites = "".join(f"<li><code>{esc(c['id'])}</code> <span class=\"muted\">{esc(c['title'])}</span></li>"
                         for c in a["cited"])
-        return f"<div class=\"ans\">{flag}<p>{esc(plain(a['answer']))}</p><ul class=\"cites\">{cites}</ul></div>"
+        return (f"<div class=\"ans\">{flag}<p>{esc(plain(a['answer']))}</p><ul class=\"cites\">{cites}</ul>"
+                f"{self.answer_check(a.get('check'))}</div>")
 
     def assistant(self):
         w, av = self.w, self.vm["drafts"]["assistant"]

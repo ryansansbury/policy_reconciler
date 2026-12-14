@@ -43,7 +43,7 @@ def diagram(w):
     width, height = x0 * 2 + 6 * bw + 5 * gx, y0 + 2 * bh + gy + 14
     lanes = (f"<text class=\"lane\" x=\"{x0}\" y=\"20\">{esc(w['arch.lane.review'])}</text>"
              f"<text class=\"lane\" x=\"{x0}\" y=\"{y0 + bh + gy - 14}\">{esc(w['arch.lane.fix'])}</text>")
-    return (f"<svg class=\"arch\" viewBox=\"0 0 {width} {height}\" role=\"img\" aria-label=\"{esc(w['arch.title'])}\">"
+    return (f"<svg class=\"arch\" viewBox=\"0 0 {width} {height}\" role=\"group\" aria-label=\"{esc(w['arch.title'])}\">"
             f"<defs><marker id=\"ah\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" "
             f"orient=\"auto-start-reverse\"><path d=\"M0 0L8 4L0 8z\"/></marker></defs>{lanes}{''.join(out)}</svg>")
 
@@ -122,7 +122,8 @@ def kit_panel(w):
     head = "".join(f"<th{' class=\"n\"' if k in ('tokens_in', 'tokens_out', 'problems') else ''}>{esc(h)}</th>"
                    for k, h in w.table("kit.audit.head").items())
     log = (f"<div class=\"controls\"><label>{esc(w['kit.audit.filter'])}<select id=\"audit-step\"><option value=\"\">"
-           f"{esc(w['filter.all'])}</option>{options}</select></label></div><div class=\"list-wrap\"><table class=\"list\" "
+           f"{esc(w['filter.all'])}</option>{options}</select></label></div><div class=\"list-wrap\" tabindex=\"0\" role=\"region\" "
+           f"aria-label=\"{esc(w['kit.audit.title'])}\"><table class=\"list\" "
            f"id=\"audit\"><thead><tr>{head}</tr></thead><tbody>{audit}</tbody></table></div>") if lines else (
            f"<p class=\"muted\">{esc(w['kit.audit_none'])}</p>")
     return (f"<section class=\"panel\" id=\"how-kit\"><h3>{esc(w['kit.title'])}</h3><p>{esc(w['kit.text'])}</p>"

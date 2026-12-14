@@ -1,5 +1,5 @@
 """The public copy is replay only. Nothing in the build or the page can reach the network or start another program,
-and every recording names only its vendor and model."""
+and every recording names only its vendor and model. The gate on GitHub runs each action at a fixed commit."""
 import ast
 import json
 import unittest
@@ -60,6 +60,15 @@ class TestReplayOnly(unittest.TestCase):
         for path in HERE.joinpath("data", "ai_runs").rglob("*.json"):
             extra |= set(json.loads(path.read_text(encoding="utf-8")).get("backend") or {}) - BACKEND_FIELDS
         self.assertEqual(extra, set())
+
+    def test_every_action_the_gate_runs_is_pinned_to_a_commit(self):
+        workflow = HERE.joinpath(".github", "workflows", "gate.yml").read_text(encoding="utf-8")
+        refs = [line.split("uses:", 1)[1].split()[0] for line in workflow.splitlines()
+                if line.strip().startswith(("uses:", "- uses:"))]
+        self.assertTrue(refs)
+        loose = [ref for ref in refs
+                 if len(ref.partition("@")[2]) != 40 or set(ref.partition("@")[2]) - set("0123456789abcdef")]
+        self.assertEqual(loose, [])
 
 
 if __name__ == "__main__":

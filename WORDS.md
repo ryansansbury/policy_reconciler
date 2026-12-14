@@ -456,6 +456,12 @@ This is a labeled test. It adds one value outside any citation, and the gate fai
 ## drafts.diff
 What changes in the replaced clauses
 
+## drafts.diff.del
+Removed
+
+## drafts.diff.add
+Added
+
 ## drafts.grades
 The judge's grades
 
@@ -502,7 +508,7 @@ The judge's calibration appears here once it's recorded.
 The assistant before and after
 
 ## assist.intro
-An employee's question retrieves the five best clauses by keyword search, and the assistant answers from those alone with a citation for every value. Before reconciliation the library disagrees with itself, and the answer has to say so. After reconciliation the answer cites the one consolidated rule and nothing else.
+An employee's question retrieves the five best clauses by keyword search, and the assistant answers from those alone with a citation for every value. Before reconciliation the library disagrees with itself, and the answer has to say so. After reconciliation the answer cites the one consolidated rule and nothing else. Code checks every answer against the answer key and says what it found under each one.
 
 ## assist.before
 Before reconciliation
@@ -515,6 +521,30 @@ Sources disagree
 
 ## assist.waiting
 This answer appears here once it's recorded.
+
+## assist.check.ok
+Code found the right value with its source cited.
+
+## assist.check.ok_flagged
+Code found the right value with its source cited and the disagreement flagged.
+
+## assist.check.unseen_conflict
+Code found the right value with its source cited. Search never brought up the {value} in {title}. This answer couldn't see that the library disagrees.
+
+## assist.check.unseen_conflict_title
+Code found the right value with its source cited. Search never brought up the clause in {title} that disagrees. This answer couldn't see that the library disagrees.
+
+## assist.check.not_retrieved
+Search never brought up the clause that answers this. Code counts that against search and not the model.
+
+## assist.check.wrong_value
+Code found a value that doesn't match the rule.
+
+## assist.check.not_cited
+Code found the answer doesn't cite the clause that states the rule.
+
+## assist.check.not_flagged
+Code found the answer doesn't say the sources disagree.
 
 ## tab.how
 How it works
@@ -921,7 +951,7 @@ Press Make the change to see exactly what the review reruns.
 Make the change
 
 ## change.result
-The review read {sections} of {total} sections again, re-extracted {clauses} clauses, and compared {rules} rule again. It reused the other {reused} findings as they were and took {ms} milliseconds against {full} for a full run.
+The review read {sections} of {total} sections again, re-extracted {clauses} clauses, and compared {rules} rule again. Every finding on another rule stayed as it was, and the rerun took {ms} milliseconds against {full} for a full run.
 
 ## change.created
 The change created {n} contradictions because every other document still states {old}.

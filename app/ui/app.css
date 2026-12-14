@@ -205,11 +205,18 @@ ul.grades q { color: var(--text); }
 ul.sources li { padding: 4px 0; border-bottom: 1px solid var(--grid); }
 .diff { font-size: 15px; line-height: 1.7; }
 .df-del { background: var(--bad-bg); color: var(--bad-text); text-decoration: line-through; }
-.df-add { background: var(--good-bg); color: var(--good-text); }
+.df-add { background: var(--good-bg); color: var(--good-text); text-decoration: none; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0; }
 .question .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
 .ans { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--bg); }
 .ans p { margin: 8px 0; }
 .ans.empty { background: transparent; border-style: dashed; }
+.ans .ans-check { display: flex; gap: 6px; align-items: flex-start; margin: 10px 0 0; font-size: 13px; }
+.ans-check .icon { flex: none; margin-top: 2px; }
+.ans-check.ok { color: var(--good-text); }
+.ans-check.note { color: #8a5a00; }
+.ans-check.miss { color: var(--bad-text); }
 
 /* ------------------------------------------------------------------ how it works */
 svg.arch { width: 100%; height: auto; margin-top: 8px; }

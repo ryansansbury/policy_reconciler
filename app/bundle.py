@@ -58,6 +58,7 @@ def view_model(seed, models):
     vm = view.View(result, combined, score.load_key(seed), json.loads(kd.joinpath("experts.json").read_text()), dec,
                    eval_pairs=json.loads(kd.joinpath("evals.json").read_text())["pairs"]).build()
     vm["drafts"] = drafts.build(seed)
+    drafts.name_unseen(vm["drafts"]["assistant"], result)
     vm["change"] = change.scenario(result)
     vm["hours"] = json.loads(HERE.joinpath("config", "hours.json").read_text())
     scores = HERE.joinpath("data", "out", "ai_scores.json")

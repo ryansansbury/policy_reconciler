@@ -72,6 +72,36 @@ def build(seed, runs=None, models=None):
             "assistant": assistant(seed, runs, models)}
 
 
+def check(q, row, item, when):
+    """Code's verdict on one answer, read from the scorer's row (agents/assisting.score). Before reconciliation an
+    answer has to flag the disagreement only when search brought up the disagreeing clause, so a right answer that
+    never saw it names that clause, and name_unseen() adds its document and value."""
+    if not row.get("retrieved"):
+        return {"verdict": "not_retrieved"}
+    if not row["value_right"]:
+        return {"verdict": "wrong_value"}
+    if not row["cited"]:
+        return {"verdict": "not_cited"}
+    if when == "after":
+        return {"verdict": "ok"}
+    if q["conflicting"] in {c["id"] for c in (item or {}).get("clauses", [])}:
+        return {"verdict": "ok_flagged" if row["flagged"] else "not_flagged"}
+    if row["flagged"]:
+        return {"verdict": "ok_flagged"}
+    return {"verdict": "unseen_conflict", "clause": q["conflicting"], "attribute": q["attribute"]}
+
+
+def name_unseen(assistant, result):
+    """The document and the value of each disagreeing clause search never brought up, from the reviewed library."""
+    titles = {d["key"]: d["title"] for d in result["documents"]}
+    values = {(a["clause"], a["attribute"]): a["value_text"] for a in result["atoms"]}
+    for q in assistant["questions"]:
+        c = (q.get("before") or {}).get("check") or {}
+        if c.get("verdict") == "unseen_conflict":
+            c["title"] = titles.get(c["clause"].rsplit("/", 2)[0], c["clause"])
+            c["value"] = values.get((c["clause"], c["attribute"]), "")
+
+
 def assistant(seed, runs, models):
     questions = json.loads(HERE.joinpath("data", "key", str(seed), "evals.json").read_text())["assistant"]
     out = {"questions": [], "recorded": False}
@@ -81,6 +111,8 @@ def assistant(seed, runs, models):
         its = items.for_tag("assist", tag, runs, models)
         r = replay.load("assist", tag, runs, [models["assist"]], items=its)
         sides[when] = {"items": {i["question"]: i for i in its}, "answers": r["accepted"], "held": r["held"]}
+        sides[when]["rows"] = {x["question"]: x for x in assisting.score(
+            questions, r["accepted"], after=when == "after", items_by_q=sides[when]["items"])}
         out["recorded"] = out["recorded"] or bool(r["accepted"])
     for q in questions:
         qid = assisting.question_id(q)
@@ -89,6 +121,7 @@ def assistant(seed, runs, models):
             item, answer = side["items"].get(qid), side["answers"].get(qid)
             titles = {c["id"]: c["title"] for c in (item or {}).get("clauses", [])}
             row[when] = None if not answer else dict(answer, cited=[{"id": c, "title": titles.get(c, c)}
-                                                                    for c in answer["citations"]])
+                                                                    for c in answer["citations"]],
+                                                     check=check(q, side["rows"][qid], item, when))
         out["questions"].append(row)
     return out
